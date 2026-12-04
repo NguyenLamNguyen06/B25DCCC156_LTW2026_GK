@@ -9,12 +9,24 @@ import ProductList from './pages/ProductList';
 import AddProduct from './pages/AddProduct';
 import ProductDetail from './pages/ProductDetail';
 
+const STORAGE_KEY = 'gk_products';
+
 const App = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        setProducts(JSON.parse(saved));
+        setLoading(false);
+        return;
+      } catch (e) {
+
+      }
+    }
     const controller = new AbortController();
     axios
       .get('/data/products.json', { signal: controller.signal })
@@ -23,12 +35,17 @@ const App = () => {
         setLoading(false);
       })
       .catch((err) => {
-        if (axios.isCancel(err)) return;
+        if (axios.isCancel(err)) return; 
         setError(true);
         setLoading(false);
       });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (loading || error) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+  }, [products, loading, error]);
 
   const addProduct = (data) =>
     setProducts((prev) => {
